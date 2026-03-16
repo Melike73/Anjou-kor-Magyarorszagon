@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anjou Királyi Kaland - 6. Osztály</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=MedievalSharp&family=Quicksand:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #8b0000; --secondary: #d4af37; --bg: #f4ecd8; --text: #2c1e1a; }
+        body { font-family: 'Quicksand', sans-serif; background-color: #2c1e1a; color: var(--text); margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        #app-container { width: 95%; max-width: 800px; background: var(--bg); padding: 30px; border: 8px double var(--secondary); border-radius: 10px; box-shadow: 0 0 50px rgba(0,0,0,0.8); }
+        h1, h2 { font-family: 'Cinzel', serif; text-align: center; color: var(--primary); }
+        .screen { display: none; }
+        .active-screen { display: block; animation: fadeIn 0.4s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .btn { background: var(--primary); color: white; border: none; padding: 12px 20px; font-family: 'MedievalSharp', cursive; font-size: 1.1em; cursor: pointer; border-radius: 5px; margin: 10px 5px; transition: 0.3s; }
+        .btn:hover { background: var(--secondary); color: black; }
+        .character-box { display: flex; gap: 20px; justify-content: center; margin-top: 20px; }
+        .char-card { border: 3px solid var(--secondary); padding: 15px; width: 150px; text-align: center; cursor: pointer; border-radius: 10px; background: rgba(255,255,255,0.5); }
+        .char-card:hover { background: var(--secondary); color: white; }
+        .progress-container { width: 100%; height: 15px; background: #ddd; border-radius: 10px; margin: 15px 0; }
+        .progress-bar { height: 100%; background: var(--secondary); width: 0%; border-radius: 10px; transition: 0.5s; }
+        .option-btn { display: block; width: 100%; text-align: left; background: white; border: 2px solid var(--primary); padding: 10px; margin: 5px 0; cursor: pointer; font-size: 1em; border-radius: 5px; }
+        .option-btn:hover { background: #fff5f5; }
+        .feedback { margin-top: 15px; padding: 15px; border-radius: 5px; font-weight: bold; text-align: center; }
+        .help { background: #fff3cd; color: #856404; padding: 10px; margin-top: 10px; border-left: 5px solid #ffeeba; display: none; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; }
+        th, td { border: 1px solid var(--secondary); padding: 8px; text-align: left; font-size: 0.9em; }
+        th { background: var(--primary); color: white; }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <div id="screen-name" class="screen active-screen">
+        <h1>Anjou Királyi Kaland</h1>
+        <p style="text-align:center;">Üdvözöllek a 14. században! Hogy hívnak, kalandor?</p>
+        <input type="text" id="input-name" style="width:100%; padding:10px; font-size:1.2em; border:2px solid var(--secondary);" placeholder="Írd ide a neved...">
+        <center><button class="btn" onclick="goToCharSelection()">Indulás</button></center>
+    </div>
+
+    <div id="screen-char" class="screen">
+        <h2 id="hello-msg"></h2>
+        <p style="text-align:center;">Válassz egy rangot magadnak:</p>
+        <div class="character-box">
+            <div class="char-card" onclick="startGame('Lovag')">
+                <h3>Lovag</h3>
+                <small>Kard és hűség</small>
+            </div>
+            <div class="char-card" onclick="startGame('Városlakó')">
+                <h3>Városlakó</h3>
+                <small>Kincs és ipar</small>
+            </div>
+        </div>
+    </div>
+
+    <div id="screen-game" class="screen">
+        <div style="display:flex; justify-content:space-between; font-weight:bold;">
+            <span id="player-info"></span>
+            <span id="level-info"></span>
+        </div>
+        <div class="progress-container"><div id="bar" class="progress-bar"></div></div>
+        <hr>
+        <h3 id="q-title"></h3>
+        <p id="q-text" style="font-size:1.1em;"></p>
+        <div id="options"></div>
+        <div id="feedback" class="feedback"></div>
+        <div id="help" class="help"></div>
+        <center><button id="btn-next" class="btn" style="display:none;" onclick="nextQuestion()">Tovább</button></center>
+    </div>
+
+    <div id="screen-end" class="screen">
+        <h2>Dicső befejezés!</h2>
+        <p id="final-eval"></p>
+        <div id="comp-table"></div>
+        <center><button class="btn" onclick="location.reload()">Újrakezdés</button></center>
+    </div>
+</div>
+
+<script>
+    let pName = "";
+    let pChar = "";
+    let curLevel = 0;
+    let curQ = 0;
+    let errorCount = 0;
+
+    const data = [
+        {
+            title: "1. Szint: Trónharcok és Belpolitika",
+            questions: [
+                { q: "Melyik évben halt ki az Árpád-ház férfi ágon?", o: ["1241", "1301", "1342"], c: 1, h: "III. András halálának éve." },
+                { q: "Hányszor koronázták meg összesen Károly Róbertet?", o: ["1", "2", "3"], c: 2, h: "Csak a harmadik volt érvényes a Szent Koronával." },
+                { q: "Hol győzte le Károly Róbert a Csák Máté szövetségeseit 1312-ben?", o: ["Rozgony", "Muhi", "Mohács"], c: 0, h: "A Hernád folyó melletti település." },
+                { q: "Melyik állítás igaz Nagy Lajos trónra jutására?", o: ["Hosszú polgárháború előzte meg", "Békésen vette át a hatalmat", "Külföldi sereg segítette"], c: 1, h: "Apja már stabil országot hagyott rá." },
+                { q: "Ki volt a leghatalmasabb tartományúr (kiskirály)?", o: ["Csák Máté", "Toldi Miklós", "Károly Róbert"], c: 0, h: "A Felvidék ura volt." },
+                { q: "Melyik városban választották királlyá először Károlyt?", o: ["Esztergom", "Székesfehérvár", "Nápoly"], c: 0, h: "Itt koronázta meg az érsek egy alkalmi koronával." }
+            ]
+        },
+        {
+            title: "2. Szint: Gazdaság és Reformok",
+            questions: [
+                { q: "Hogy hívták Károly Róbert aranypénzét?", o: ["Dénár", "Aranyforint", "Garas"], c: 1, h: "Firenzei mintára készült." },
+                { q: "Mi az 'urbura' lényege?", o: ["A bányászok adója a királynak", "A nemesek hadiadója", "A városok vámja"], c: 0, h: "A bányabér, aminek 1/3-át a földesúr kapta meg." },
+                { q: "Melyik adót vezette be Károly a jobbágytelkek után?", o: ["Kilenced", "Tized", "Kapuadó"], c: 2, h: "A kapun való behajtás után fizették." },
+                { q: "Melyik király tette kötelezővé a 'kilenced' beszedését?", o: ["Károly Róbert", "Nagy Lajos"], c: 1, h: "Az 1351-es törvényekben rögzítette." },
+                { q: "Mi volt az Anjouk címerének jellegzetes virága?", o: ["Rózsa", "Tulipán", "Liliom"], c: 2, h: "Francia eredetű jelkép." },
+                { q: "Miért volt fontos a nemesfém-monopólium?", o: ["Hogy a nemesek gazdagodjanak", "Hogy csak a király válthasson pénzt", "Hogy ne legyen bányászat"], c: 1, h: "Ez biztosította a kincstár óriási bevételét." }
+            ]
+        },
+        {
+            title: "3. Szint: Külpolitika és Lovagkor",
+            questions: [
+                { q: "Hol volt a híres hármas királytalálkozó 1335-ben?", o: ["Buda", "Prága", "Visegrád"], c: 2, h: "A Duna-kanyar egyik legszebb vára." },
+                { q: "Melyik tenger nem mosta Lajos birodalmát?", o: ["Adriai", "Fekete", "Északi"], c: 2, h: "Lajos birodalmát három tenger mosta, de az Északi messze volt." },
+                { q: "Ki volt Nagy Lajos legendás vitéze?", o: ["Kinizsi Pál", "Toldi Miklós", "Dobó István"], c: 1, h: "Arany János írt róla." },
+                { q: "Melyik ország trónját szerezte meg Lajos 1370-ben?", o: ["Lengyel", "Cseh", "Osztrák"], c: 0, h: "Személyunió jött létre a két ország között." },
+                { q: "Mi az 'ősiség' törvénye (1351)?", o: ["A föld eladható bárkinek", "A birtok a családon belül öröklődik", "A király elveheti a földet"], c: 1, h: "Megvédte a nemesi birtokokat az elaprózódástól." },
+                { q: "Hol alapított egyetemet Nagy Lajos?", o: ["Debrecen", "Pécs", "Budapest"], c: 1, h: "Dél-Dunántúl központja." }
+            ]
+        }
+    ];
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active-screen'));
+        document.getElementById(id).classList.add('active-screen');
+    }
+
+    function goToCharSelection() {
+        pName = document.getElementById('input-name').value;
+        if (!pName) { alert("Kérlek, add meg a neved!"); return; }
+        document.getElementById('hello-msg').innerText = `Üdvözöllek, ${pName}!`;
+        showScreen('screen-char');
+    }
+
+    function startGame(role) {
+        pChar = role;
+        showScreen('screen-game');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const qData = data[curLevel].questions[curQ];
+        errorCount = 0;
+        document.getElementById('player-info').innerText = `${pName} (${pChar})`;
+        document.getElementById('level-info').innerText = `${curLevel + 1}. Szint: ${curQ + 1}/${data[curLevel].questions.length}`;
+        document.getElementById('q-title').innerText = data[curLevel].title;
+        document.getElementById('q-text').innerText = qData.q;
+        document.getElementById('feedback').style.display = "none";
+        document.getElementById('help').style.display = "none";
+        document.getElementById('btn-next').style.display = "none";
+
+        const optBox = document.getElementById('options');
+        optBox.innerHTML = "";
+        qData.o.forEach((text, i) => {
+            const b = document.createElement('button');
+            b.className = "option-btn";
+            b.innerText = text;
+            b.onclick = () => check(i);
+            optBox.appendChild(b);
+        });
+
+        const progress = ((curLevel * 6 + curQ) / 18) * 100;
+        document.getElementById('bar').style.width = progress + "%";
+    }
+
+    function check(idx) {
+        const qData = data[curLevel].questions[curQ];
+        const f = document.getElementById('feedback');
+        if (idx === qData.c) {
+            f.style.display = "block";
+            f.style.background = "#d4edda";
+            f.innerText = `Remek, ${pName}! Ez a helyes válasz.`;
+            document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+            document.getElementById('btn-next').style.display = "block";
+        } else {
+            errorCount++;
+            f.style.display = "block";
+            f.style.background = "#f8d7da";
+            f.innerText = `Sajnos nem talált, ${pName}. Próbáld újra!`;
+            if (errorCount >= 2) {
+                document.getElementById('help').style.display = "block";
+                document.getElementById('help').innerText = "Segítség: " + qData.h;
+            }
+        }
+    }
+
+    function nextQuestion() {
+        curQ++;
+        if (curQ >= data[curLevel].questions.length) {
+            curLevel++;
+            curQ = 0;
+            if (curLevel >= data.length) {
+                finish();
+            } else {
+                alert(`Gratulálok ${pName}! A következő szintre léptél.`);
+                loadQuestion();
+            }
+        } else {
+            loadQuestion();
+        }
+    }
+
+    function finish() {
+        showScreen('screen-end');
+        document.getElementById('final-eval').innerText = `Gratulálok, ${pName}! Mint ${pChar}, sikeresen kiálltad az Anjou-kori próbákat. Most már te is tudod, hogyan vált Magyarország európai nagyhatalommá!`;
+        document.getElementById('comp-table').innerHTML = `
+            <table>
+                <tr><th>Szempont</th><th>Károly Róbert</th><th>Nagy Lajos</th></tr>
+                <tr><td>Trónra jutás</td><td>Harcos (3 koronázás)</td><td>Békés</td></tr>
+                <tr><td>Gazdaság</td><td>Reformok (aranyforint)</td><td>Gazdag kincstár, Kilenced</td></tr>
+                <tr><td>Külpolitika</td><td>Béke (Visegrád)</td><td>Hódítások, lovagkirály</td></tr>
+                <tr><td>Jelentőség</td><td>Országépítő</td><td>Birodalomépítő</td></tr>
+            </table>`;
+    }
+</script>
+</body>
+</html>
